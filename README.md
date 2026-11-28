@@ -86,7 +86,7 @@ endmodule
 
 **Synthesis:** Yosys mapped the whole design to a single `sky130_fd_sc_hd__mux2_1` cell.
 
-![good_mux synthesis](images/day1_good_mux_synth.png)
+![good_mux synthesis](day1_good_mux_synth.png)
 
 ---
 
@@ -117,7 +117,7 @@ endmodule
 
 | Hierarchical (`show multiple_modules`) | Flattened (after `flatten`) |
 |---|---|
-| ![hier](images/day2_multiple_modules_hier.png) | ![flat](images/day2_multiple_modules_flat.png) |
+| ![hier](day2_multiple_modules_hier.png) | ![flat](day2_multiple_modules_flat.png) |
 
 - **Hierarchical:** the netlist keeps `sub_module1` and `sub_module2` as separate instances (`u1`, `u2`).
 - **Flat:** the hierarchy is dissolved and the top module directly contains the `and2` and `or2` cells.
@@ -134,7 +134,7 @@ always @(posedge clk, posedge async_reset)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day2_dff_asyncres_waveform.png) | ![](images/day2_dff_asyncres_synth.png) |
+| ![](day2_dff_asyncres_waveform.png) | ![](day2_dff_asyncres_synth.png) |
 
 `q` drops to 0 **immediately** when `async_reset` rises, without waiting for a clock edge. It maps to `dfrtp` (a D flop with an active-low reset); the inverter converts the active-high reset to `RESET_B`.
 
@@ -142,7 +142,7 @@ always @(posedge clk, posedge async_reset)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day2_dff_async_set_waveform.png) | ![](images/day2_dff_async_set_synth.png) |
+| ![](day2_dff_async_set_waveform.png) | ![](day2_dff_async_set_synth.png) |
 
 `q` goes to 1 immediately when `async_set` is high. It maps to `dfstp` (a flop with an active-low set) plus an inverter.
 
@@ -156,7 +156,7 @@ always @(posedge clk)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day2_dff_syncres_waveform.png) | ![](images/day2_dff_syncres_synth.png) |
+| ![](day2_dff_syncres_waveform.png) | ![](day2_dff_syncres_synth.png) |
 
 The reset takes effect only at the **next clock edge**. No special reset flop is needed: the reset becomes ordinary logic in front of `D` (`nor2b` computes `d & !sync_reset`) feeding a plain `dfxtp` flop. The unused `async_reset` port is left unconnected.
 
@@ -164,7 +164,7 @@ The reset takes effect only at the **next clock edge**. No special reset flop is
 
 | `mul2`: `y = a * 2` | `mult8`: `y = a * 9` |
 |---|---|
-| ![](images/day2_mult2_synth.png) | ![](images/day2_mult8_synth.png) |
+| ![](day2_mult2_synth.png) | ![](day2_mult8_synth.png) |
 
 - **`a * 2`:** a left shift, so `y = {a, 1'b0}`. **No gates** are needed, only rewiring.
 - **`a * 9`** (3-bit `a`): `a*8 + a = {a, a}`. Again **zero cells**; Yosys reports "nothing to map".
@@ -193,17 +193,17 @@ The reset takes effect only at the **next clock edge**. No special reset flop is
 
 | opt_check | opt_check2 |
 |---|---|
-| ![](images/day3_opt_check_synth.png) | ![](images/day3_opt_check2_synth.png) |
+| ![](day3_opt_check_synth.png) | ![](day3_opt_check2_synth.png) |
 
 | opt_check3 | opt_check4 |
 |---|---|
-| ![](images/day3_opt_check3_synth.png) | ![](images/day3_opt_check4_synth.png) |
+| ![](day3_opt_check3_synth.png) | ![](day3_opt_check4_synth.png) |
 
 #### Multiple-module optimisation
 
 | `multiple_module_opt` | `multiple_module_opt2` |
 |---|---|
-| ![](images/day3_multiple_module_opt_synth.png) | ![](images/day3_multiple_module_opt2_synth.png) |
+| ![](day3_multiple_module_opt_synth.png) | ![](day3_multiple_module_opt2_synth.png) |
 
 - **`multiple_module_opt`:** after `flatten`, the submodules with constant inputs collapse. The whole design becomes `y = c | (a & b)`, a single **`a21o`** cell. Input `d` is unused.
 - **`multiple_module_opt2`:** a constant 0 propagates through the AND chain, so the output is **tied to `1'b0`** and no cells remain.
@@ -212,11 +212,11 @@ The reset takes effect only at the **next clock edge**. No special reset flop is
 
 | Design | Behaviour | Flop kept? | Waveform | Synthesis |
 |---|---|---|---|---|
-| `dff_const1` | Reset → 0, otherwise 1 | ✅ Yes (`dfrtp`). q is 0 until the first clock edge after reset is released, so it isn't constant. | ![](images/day3_dff_const1_waveform.png) | ![](images/day3_dff_const1_synth.png) |
-| `dff_const2` | Reset → 1, otherwise 1 | ❌ No. q is always 1, so it's replaced by `1'1`. | ![](images/day3_dff_const2_waveform.png) | ![](images/day3_dff_const2_synth.png) |
-| `dff_const3` | q1: reset → 0, else 1; q: reset → 1, else q1 | ✅ Both (`dfrtp` + `dfstp`). q briefly dips to 0 for one cycle after reset. | ![](images/day3_dff_const3_waveform.png) | ![](images/day3_dff_const3_synth.png) |
-| `dff_const4` | q1, q: reset → 1, else 1 | ❌ No. Both outputs are always 1. | ![](images/day3_dff_const4_waveform.png) | ![](images/day3_dff_const4_synth.png) |
-| `dff_const5` | q1, q: reset → 0, else q1 ← 1, q ← q1 | ✅ Both (`dfrtp` × 2) | ![](images/day3_dff_const5_waveform.png) | ![](images/day3_dff_const5_synth.png) |
+| `dff_const1` | Reset → 0, otherwise 1 | ✅ Yes (`dfrtp`). q is 0 until the first clock edge after reset is released, so it isn't constant. | ![](day3_dff_const1_waveform.png) | ![](day3_dff_const1_synth.png) |
+| `dff_const2` | Reset → 1, otherwise 1 | ❌ No. q is always 1, so it's replaced by `1'1`. | ![](day3_dff_const2_waveform.png) | ![](day3_dff_const2_synth.png) |
+| `dff_const3` | q1: reset → 0, else 1; q: reset → 1, else q1 | ✅ Both (`dfrtp` + `dfstp`). q briefly dips to 0 for one cycle after reset. | ![](day3_dff_const3_waveform.png) | ![](day3_dff_const3_synth.png) |
+| `dff_const4` | q1, q: reset → 1, else 1 | ❌ No. Both outputs are always 1. | ![](day3_dff_const4_waveform.png) | ![](day3_dff_const4_synth.png) |
+| `dff_const5` | q1, q: reset → 0, else q1 ← 1, q ← q1 | ✅ Both (`dfrtp` × 2) | ![](day3_dff_const5_waveform.png) | ![](day3_dff_const5_synth.png) |
 
 **Rule:** a flop is removed only if its output is constant **at every point in time**. Even a one-cycle difference (as in `dff_const1` and `dff_const3`) means the flop must stay.
 
@@ -232,7 +232,7 @@ always @(posedge clk, posedge reset)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day3_counter_opt_waveform.png) | ![](images/day3_counter_opt_synth.png) |
+| ![](day3_counter_opt_waveform.png) | ![](day3_counter_opt_synth.png) |
 
 Although a 3-bit counter is described, only `count[0]` drives the output. Yosys keeps **only one flop**, which simply toggles (`clkinv` feedback into `D`). The `count[2:1]` flops and the adder are removed.
 
@@ -269,7 +269,7 @@ assign y = sel ? i1 : i0;
 
 | RTL simulation | Synthesis | GLS |
 |---|---|---|
-| ![](images/day4_ternary_operator_mux_rtl_waveform.png) | ![](images/day4_ternary_operator_mux_synth.png) | ![](images/day4_ternary_operator_mux_gls_waveform.png) |
+| ![](day4_ternary_operator_mux_rtl_waveform.png) | ![](day4_ternary_operator_mux_synth.png) | ![](day4_ternary_operator_mux_gls_waveform.png) |
 
 RTL and GLS waveforms **match**. The design maps to a single `mux2_1`.
 
@@ -283,7 +283,7 @@ always @(sel)          // i0 and i1 are missing!
 
 | RTL simulation | Synthesis | GLS |
 |---|---|---|
-| ![](images/day4_bad_mux_rtl_waveform.png) | ![](images/day4_bad_mux_synth.png) | ![](images/day4_bad_mux_gls_waveform.png) |
+| ![](day4_bad_mux_rtl_waveform.png) | ![](day4_bad_mux_synth.png) | ![](day4_bad_mux_gls_waveform.png) |
 
 - **RTL:** `y` only updates when `sel` changes and ignores activity on `i0`/`i1`, so it looks like a latch or flop.
 - **Synthesis:** ignores the sensitivity list and builds a normal `mux2_1`.
@@ -300,7 +300,7 @@ end
 
 | RTL simulation | Synthesis | GLS |
 |---|---|---|
-| ![](images/day4_blocking_caveat_rtl_waveform.png) | ![](images/day4_blocking_caveat_synth.png) | ![](images/day4_blocking_caveat_gls_waveform.png) |
+| ![](day4_blocking_caveat_rtl_waveform.png) | ![](day4_blocking_caveat_synth.png) | ![](day4_blocking_caveat_gls_waveform.png) |
 
 - **RTL:** `d` is computed with the **previous** value of `x`, so simulation behaves as if a flop sits on `x`.
 - **Synthesis:** produces `d = (a | b) & c`, a single `o21a` cell, with no flop.
@@ -330,7 +330,7 @@ always @(*)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day5_incomp_if_waveform.png) | ![](images/day5_incomp_if_synth.png) |
+| ![](day5_incomp_if_waveform.png) | ![](day5_incomp_if_synth.png) |
 
 When `i0` is 0, `y` **holds** its last value. Synthesis infers a **D-latch** (`$_DLATCH_P_`) with `D = i1` and `E = i0`.
 
@@ -344,7 +344,7 @@ always @(*)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day5_incomp_if2_waveform.png) | ![](images/day5_incomp_if2_synth.png) |
+| ![](day5_incomp_if2_waveform.png) | ![](day5_incomp_if2_synth.png) |
 
 A `mux2` selects `i1`/`i3`, and a `nor2` of `i0`, `i2` drives the enable of a latch (`$_DLATCH_N_`). The latch holds when both `i0` and `i2` are 0.
 
@@ -354,7 +354,7 @@ A `mux2` selects `i1`/`i3`, and a `nor2` of `i0`, `i2` drives the enable of a la
 
 | `incomp_case` waveform | `comp_case` waveform |
 |---|---|
-| ![](images/day5_incomp_case_waveform.png) | ![](images/day5_comp_case_waveform.png) |
+| ![](day5_incomp_case_waveform.png) | ![](day5_comp_case_waveform.png) |
 
 - **`incomp_case`:** for `sel = 2'b1x`, no branch assigns `y`, so it **latches** (see the flat region in the waveform).
 - **`comp_case`:** `default: y = i2;` covers every value, so the design is purely combinational and **no latch** is inferred.
@@ -369,7 +369,7 @@ case (sel)
 endcase
 ```
 
-![](images/day5_partial_case_assign_synth.png)
+![](day5_partial_case_assign_synth.png)
 
 Even with `default`, `x` isn't assigned for `sel = 2'b01`, so a **latch is inferred on `x` only** (`$_DLATCH_P_`), while `y` stays combinational (`a221o`).
 
@@ -386,7 +386,7 @@ endcase
 
 | RTL simulation | Synthesis | GLS |
 |---|---|---|
-| ![](images/day5_bad_case_rtl_waveform.png) | ![](images/day5_bad_case_synth.png) | ![](images/day5_bad_case_gls_waveform.png) |
+| ![](day5_bad_case_rtl_waveform.png) | ![](day5_bad_case_synth.png) | ![](day5_bad_case_gls_waveform.png) |
 
 - **RTL:** when `sel = 2'b11`, the simulator compares `11` with `1?` literally (it's a plain `case`, not `casez`), finds no match, and `y` **holds its value** (flat in the waveform).
 - **Synthesis:** treats `?` as don't-care and builds a clean `mux4_2`, where `sel = 11` selects `i3`.
@@ -402,7 +402,7 @@ always @(*)
 
 | Waveform | Synthesis |
 |---|---|
-| ![](images/day5_mux_generate_waveform.png) | ![](images/day5_mux_generate_synth.png) |
+| ![](day5_mux_generate_waveform.png) | ![](day5_mux_generate_synth.png) |
 
 The loop describes a 4:1 mux, and Yosys maps it to a `mux4_2`. Because `y` is technically unassigned when no iteration matches, Yosys inserts a `$_DLATCH_N_`. Its enable is tied to `1'b0` (active-low), so the latch is **permanently transparent** and the circuit behaves combinationally. The waveform confirms correct 4:1 mux behaviour.
 
@@ -410,7 +410,7 @@ The loop describes a 4:1 mux, and Yosys maps it to a `mux4_2`. Because `y` is te
 
 | `demux_case` (case statement) | `demux_generate` (for loop) |
 |---|---|
-| ![](images/day5_demux_case_waveform.png) | ![](images/day5_demux_generate_waveform.png) |
+| ![](day5_demux_case_waveform.png) | ![](day5_demux_generate_waveform.png) |
 
 Both waveforms are **identical**: input `i` is routed to `o0`…`o7` according to `sel`. The `for` loop version is much shorter to write and scales easily to wider demuxes.
 
@@ -430,13 +430,13 @@ Simulated with `iverilog fa.v rca.v tb_rca.v`. Synthesised with `read_verilog fa
 
 | Waveform (overview) | Waveform (zoomed) |
 |---|---|
-| ![](images/day5_rca_waveform.png) | ![](images/day5_rca_waveform_zoomed.png) |
+| ![](day5_rca_waveform.png) | ![](day5_rca_waveform_zoomed.png) |
 
 The zoomed waveform shows `sum_out = num1 + num2`. For example, `num1 = 0xE7`, `num2 = 0x2E` gives `0x115`, with the 9th bit carrying out.
 
 | Synthesis (flattened) | ABC cell statistics |
 |---|---|
-| ![](images/day5_rca_synth.png) | ![](images/day5_rca_abc_stats.png) |
+| ![](day5_rca_synth.png) | ![](day5_rca_abc_stats.png) |
 
 ABC mapped the chain of 8 full adders to **23 cells**: 7 `maj3` (carry), 12 `xnor2` and 1 `xor3` (sum), plus `and2`/`nor2` for the first bit.
 
